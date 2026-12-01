@@ -62,6 +62,7 @@ h1 { font-size: 22px; margin: 0; }
 .sw { width: 10px; height: 10px; border-radius: 3px; flex: none; }
 .big { font-size: 26px; font-weight: 650; }
 .chg { font-size: 14px; font-weight: 600; margin-left: 6px; }
+.basis { color: var(--muted); font-size: 11.5px; margin-top: 2px; }
 .kv { display: grid; grid-template-columns: 1fr auto; gap: 3px 12px; margin-top: 10px; font-size: 13px; }
 .kv span:nth-child(odd) { color: var(--ink-2); }
 .kv span:nth-child(even) { text-align: right; font-variant-numeric: tabular-nums; }
@@ -335,6 +336,13 @@ function drawTable(i0) {
   document.getElementById("tbl").innerHTML = h + "</tbody>";
 }
 
+// "11월 30일(월)" — 마지막 거래일(미국 현지 날짜)
+function closeLabel(i = N - 1) {
+  const [y, m, d] = D.dates[i].split("-").map(Number);
+  const wd = "일월화수목금토"[new Date(y, m - 1, d).getDay()];
+  return `${m}월 ${d}일(${wd})`;
+}
+
 // 원/달러 환율 카드 (클릭해도 숨겨지지 않음)
 function fxTile(i0, label) {
   if (!HAS_FX) return "";
@@ -346,6 +354,7 @@ function fxTile(i0, label) {
   return `<div class="card tile fx" style="cursor:default"><div class="tk">원/달러 환율</div>
     <div class="nm">USD/KRW · 1달러당 원화</div>
     <div><span class="big">₩${fmtNum(D.fx[li])}</span><span class="chg ${cls(fxDaily[li])}">${fmtPct(fxDaily[li])}</span></div>
+    <div class="basis">${closeLabel(li)} 기준 · 전일 대비</div>
     <div class="kv"><span>${label} 변동</span><span class="${cls(chg)}">${fmtPct(chg)}</span>
     <span>${label} 최고</span><span>₩${fmtNum(hi)}</span>
     <span>${label} 최저</span><span>₩${fmtNum(lo)}</span>
@@ -361,6 +370,7 @@ function drawTiles(i0) {
     return `<div class="card tile${hidden.has(t) ? " off" : ""}" data-t="${t}" title="클릭해서 차트에 표시/숨기기"><div class="tk">${sw(t)}${t}${ci(t) === 0 ? `<span style="color:var(--muted);font-weight:400;font-size:12px">기준</span>` : ""}</div>
       <div class="nm">${D.series[t].name}</div>
       <div><span class="big">${fmtMoney(s.price)}</span><span class="chg ${cls(s.today)}">${fmtPct(s.today)}</span></div>
+      <div class="basis">${closeLabel()} 종가 · 전일 종가 대비</div>
       <div class="kv"><span>${label} 수익률</span><span class="${cls(s.ret)}">${fmtPct(s.ret)}</span>
       <span>최대 낙폭</span><span>${fmtPct(s.mdd)}</span>
       <span>연환산 변동성</span><span>${(s.vol * 100).toFixed(1)}%</span>
