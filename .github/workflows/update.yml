@@ -37,18 +37,21 @@ jobs:
           mkdir -p _site
           cp dashboard.html _site/index.html
           touch _site/.nojekyll
-      # keeps the repo active so GitHub does not pause the schedule after 60 days
-      - name: Record update time
-        run: |
-          date -u -d '+9 hours' '+%Y-%m-%d %H:%M KST' > last_update.txt
-          git config user.name "github-actions[bot]"
-          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-          git add last_update.txt
-          git diff --cached --quiet || git commit -m "auto update"
-          git push
       - uses: actions/configure-pages@v5
       - uses: actions/upload-pages-artifact@v3
         with:
           path: _site
       - id: deploy
         uses: actions/deploy-pages@v4
+      # keeps the repo active so GitHub does not pause the schedule after 60 days
+      # (runs after deploy and never fails the job, so "Re-run" always works)
+      - name: Record update time
+        continue-on-error: true
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git pull --rebase origin main || true
+          date -u -d '+9 hours' '+%Y-%m-%d %H:%M KST' > last_update.txt
+          git add last_update.txt
+          git diff --cached --quiet || git commit -m "auto update"
+          git push || echo "skip recording"
