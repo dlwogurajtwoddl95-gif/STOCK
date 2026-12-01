@@ -1,0 +1,54 @@
+name: Daily dashboard update
+
+on:
+  schedule:
+    - cron: "30 22 * * 1-5"   # KST Tue-Sat 07:30, after US market close
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths: ["tickers.txt", "template.html", "stocks.py", ".github/workflows/update.yml"]
+
+permissions:
+  contents: write
+  pages: write
+  id-token: write
+
+concurrency:
+  group: pages
+  cancel-in-progress: false
+
+jobs:
+  update:
+    runs-on: ubuntu-latest
+    environment:
+      name: github-pages
+      url: ${{ steps.deploy.outputs.page_url }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Build dashboard
+        env:
+          PYTHONIOENCODING: utf-8
+        run: python stocks.py
+      - name: Prepare site
+        run: |
+          mkdir -p _site
+          cp dashboard.html _site/index.html
+          touch _site/.nojekyll
+      # keeps the repo active so GitHub does not pause the schedule after 60 days
+      - name: Record update time
+        run: |
+          date -u -d '+9 hours' '+%Y-%m-%d %H:%M KST' > last_update.txt
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add last_update.txt
+          git diff --cached --quiet || git commit -m "auto update"
+          git push
+      - uses: actions/configure-pages@v5
+      - uses: actions/upload-pages-artifact@v3
+        with:
+          path: _site
+      - id: deploy
+        uses: actions/deploy-pages@v4
