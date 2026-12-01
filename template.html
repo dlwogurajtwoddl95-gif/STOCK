@@ -184,10 +184,9 @@ const key = () => (state.mode === "adj" ? "adj" : "close") + (krw() ? "K" : "");
 const priceKey = () => krw() ? "closeK" : "close";
 const fmtMoney = v => v == null ? "–" : krw() ? "₩" + Math.round(v).toLocaleString("ko-KR") : "$" + fmtNum(v);
 
-function startIndex() {
+function startIndex(p = state.period) {
   const last = new Date(D.dates[N - 1] + "T00:00:00");
   const d = new Date(last);
-  const p = state.period;
   if (p === "YTD") { d.setMonth(0, 1); d.setDate(0); }
   else if (p.endsWith("M")) d.setMonth(d.getMonth() - parseInt(p));
   else d.setFullYear(d.getFullYear() - parseInt(p));
@@ -198,18 +197,28 @@ function startIndex() {
 
 function stats(t, i0) {
   const a = D.series[t][key()], c = D.series[t][priceKey()], dl = daily[t + key()];
-  let base = null, last = null, peak = -Infinity, mdd = 0, rets = [], up = 0;
+  let base = null, last = null, peak = -Infinity, mdd = 0, mddI = null, rets = [], up = 0;
   for (let i = i0; i < N; i++) {
     const v = a[i]; if (v == null) continue;
     if (base == null) base = v;
-    last = v; peak = Math.max(peak, v); mdd = Math.min(mdd, v / peak - 1);
+    last = v; peak = Math.max(peak, v);
+    if (v / peak - 1 < mdd) { mdd = v / peak - 1; mddI = i; }
     if (i > i0 && dl[i] != null) { rets.push(dl[i]); if (dl[i] > 0) up++; }
   }
   const mean = rets.reduce((s, x) => s + x, 0) / (rets.length || 1);
   const sd = Math.sqrt(rets.reduce((s, x) => s + (x - mean) ** 2, 0) / Math.max(1, rets.length - 1));
   let li = N - 1; while (li > 0 && c[li] == null) li--;
-  return { price: c[li], today: dl[li], ret: base ? last / base - 1 : null, vol: sd * Math.sqrt(252), mdd, upRatio: rets.length ? up / rets.length : null, days: rets.length };
+  return { price: c[li], today: dl[li], ret: base ? last / base - 1 : null, vol: sd * Math.sqrt(252), mdd, mddDate: mddI == null ? null : D.dates[mddI], upRatio: rets.length ? up / rets.length : null, days: rets.length };
 }
+
+// 고정 기간 수익률 (1년·3년·10년) — 위쪽 기간 버튼과 상관없이 항상 같은 기간
+function periodReturn(t, p) {
+  const a = D.series[t][key()];
+  let i = startIndex(p); while (i < N && a[i] == null) i++;
+  let j = N - 1; while (j > i && a[j] == null) j--;
+  return i < j ? a[j] / a[i] - 1 : null;
+}
+const shortDate = s => s ? s.slice(2).replace(/-/g, ".") : "";
 
 function drawPicker() {
   const el = document.getElementById("picker");
@@ -371,8 +380,11 @@ function drawTiles(i0) {
       <div class="nm">${D.series[t].name}</div>
       <div><span class="big">${fmtMoney(s.price)}</span><span class="chg ${cls(s.today)}">${fmtPct(s.today)}</span></div>
       <div class="basis">${closeLabel()} 종가 · 전일 종가 대비</div>
-      <div class="kv"><span>${label} 수익률</span><span class="${cls(s.ret)}">${fmtPct(s.ret)}</span>
-      <span>최대 낙폭</span><span>${fmtPct(s.mdd)}</span>
+      <div class="kv">${[["1Y", "1년"], ["3Y", "3년"], ["10Y", "10년"]].map(([p, nm]) => {
+        const r = periodReturn(t, p);
+        return `<span>${nm} 수익률</span><span class="${cls(r)}">${fmtPct(r)}</span>`;
+      }).join("")}
+      <span>최대 낙폭 <small>(${label})</small></span><span>${fmtPct(s.mdd)}${s.mddDate ? ` <small style="color:var(--muted)">(${shortDate(s.mddDate)})</small>` : ""}</span>
       <span>연환산 변동성</span><span>${(s.vol * 100).toFixed(1)}%</span>
       <span>상승한 날 비율</span><span>${s.upRatio == null ? "–" : (s.upRatio * 100).toFixed(0) + "%"} (${s.days}일 중)</span></div></div>`;
   }).join("");
