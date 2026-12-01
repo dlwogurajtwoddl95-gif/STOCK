@@ -20,12 +20,21 @@ MAX_TICKERS = 10  # 기준 1개 + 색상 9개
 FX_TICKER = "KRW=X"  # 원/달러 환율
 
 
+KNAMES = {}  # 티커 → 한글 이름 (tickers.txt 에서 티커 뒤에 적은 이름)
+
+
 def read_tickers():
     out = []
     for line in TICKERS_FILE.read_text(encoding="utf-8").splitlines():
-        t = line.strip().upper()
-        if t and not t.startswith("#") and t not in out:
+        line = line.strip()
+        if not line or line.startswith("#"):
+            continue
+        parts = line.split(None, 1)          # "AAPL 애플" → 티커, 한글 이름
+        t = parts[0].upper()
+        if t not in out:
             out.append(t)
+            if len(parts) > 1:
+                KNAMES[t] = parts[1].strip()
     return out[:MAX_TICKERS]
 
 
@@ -110,6 +119,7 @@ def main():
         "series": {
             t: {
                 "name": s["name"],
+                "kname": KNAMES.get(t, ""),
                 "close": [s["rows"].get(d, [None, None])[0] for d in dates],
                 "adj": [s["rows"].get(d, [None, None])[1] for d in dates],
             }

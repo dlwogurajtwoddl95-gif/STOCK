@@ -58,7 +58,7 @@ h1 { font-size: 22px; margin: 0; }
 .sw.bench { background: repeating-linear-gradient(90deg, var(--bench) 0 4px, transparent 4px 6px) !important; height: 3px; border-radius: 0; }
 .card { background: var(--surface); border: 1px solid var(--ring); border-radius: 12px; padding: 16px 18px; }
 .tile .tk { display: flex; align-items: center; gap: 8px; font-weight: 700; font-size: 15px; }
-.tile .nm { color: var(--muted); font-size: 12px; margin: 2px 0 10px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.tile .nm { color: var(--muted); font-size: 12px; margin: 2px 0 10px; min-height: 2.9em; }
 .sw { width: 10px; height: 10px; border-radius: 3px; flex: none; }
 .big { font-size: 26px; font-weight: 650; }
 .chg { font-size: 14px; font-weight: 600; margin-left: 6px; }
@@ -377,7 +377,7 @@ function drawTiles(i0) {
   el.innerHTML = fxTile(i0, label) + D.tickers.map(t => {
     const s = stats(t, i0);
     return `<div class="card tile${hidden.has(t) ? " off" : ""}" data-t="${t}" title="클릭해서 차트에 표시/숨기기"><div class="tk">${sw(t)}${t}${ci(t) === 0 ? `<span style="color:var(--muted);font-weight:400;font-size:12px">기준</span>` : ""}</div>
-      <div class="nm">${D.series[t].name}</div>
+      <div class="nm" title="${D.series[t].name}">${D.series[t].name} (${D.series[t].kname ? D.series[t].kname + " · " : ""}${t})</div>
       <div><span class="big">${fmtMoney(s.price)}</span><span class="chg ${cls(s.today)}">${fmtPct(s.today)}</span></div>
       <div class="basis">${closeLabel()} 종가 · 전일 종가 대비</div>
       <div class="kv">${[["1Y", "1년"], ["3Y", "3년"], ["10Y", "10년"]].map(([p, nm]) => {
