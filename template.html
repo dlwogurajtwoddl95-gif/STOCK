@@ -1,0 +1,397 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<!--ARTIFACT-START-->
+<title>내 주식 비교</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<style>
+:root {
+  color-scheme: light;
+  --page: #f9f9f7; --surface: #fcfcfb; --ink: #0b0b0b; --ink-2: #52514e; --muted: #898781;
+  --grid: #e1e0d9; --axis: #c3c2b7; --ring: rgba(11,11,11,0.10);
+  --s1: #2a78d6; --s2: #eb6834; --s3: #1baf7a; --s4: #eda100; --s5: #e87ba4; --s6: #008300; --s7: #6250d6; --s8: #e34948;
+  --up: 227,73,72; --down: 42,120,214; --up-ink: #c22b2b; --down-ink: #1c5cab; --bench: #52514e;
+}
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) {
+    color-scheme: dark;
+    --page: #0d0d0d; --surface: #1a1a19; --ink: #f0efec; --ink-2: #c3c2b7; --muted: #898781;
+    --grid: #2c2c2a; --axis: #383835; --ring: rgba(255,255,255,0.10);
+    --s1: #3987e5; --s2: #d95926; --s3: #199e70; --s4: #c98500; --s5: #d55181; --s6: #0ca30c; --s7: #9085e9; --s8: #e66767;
+    --up: 230,103,103; --down: 57,135,229; --up-ink: #f08080; --down-ink: #6da7ec; --bench: #c3c2b7;
+  }
+}
+:root[data-theme="dark"] {
+  color-scheme: dark;
+  --page: #0d0d0d; --surface: #1a1a19; --ink: #f0efec; --ink-2: #c3c2b7; --muted: #898781;
+  --grid: #2c2c2a; --axis: #383835; --ring: rgba(255,255,255,0.10);
+  --s1: #3987e5; --s2: #d95926; --s3: #199e70; --s4: #c98500; --s5: #d55181; --s6: #0ca30c; --s7: #9085e9; --s8: #e66767;
+  --up: 230,103,103; --down: 57,135,229; --up-ink: #f08080; --down-ink: #6da7ec; --bench: #c3c2b7;
+}
+* { box-sizing: border-box; }
+body { margin: 0; background: var(--page); color: var(--ink);
+  font: 14px/1.45 system-ui, -apple-system, "Segoe UI", "Malgun Gothic", sans-serif; }
+.wrap { max-width: 1180px; margin: 0 auto; padding-block: 24px 48px;
+  padding-left: max(16px, env(safe-area-inset-left, 0px)); padding-right: max(16px, env(safe-area-inset-right, 0px)); }
+.cmp > *, .tiles > * { min-width: 0; }
+header { display: flex; flex-wrap: wrap; gap: 12px 24px; align-items: flex-end; justify-content: space-between; margin-bottom: 16px; }
+h1 { font-size: 22px; margin: 0; }
+.sub { color: var(--muted); font-size: 12.5px; }
+.controls { display: flex; flex-wrap: wrap; gap: 10px; align-items: center; }
+.seg { display: inline-flex; border: 1px solid var(--ring); border-radius: 8px; overflow: hidden; background: var(--surface); }
+.seg button { border: 0; background: none; color: var(--ink-2); padding: 6px 11px; font: inherit; font-size: 13px; cursor: pointer; }
+.seg button + button { border-left: 1px solid var(--ring); }
+.seg button.on { background: var(--ink); color: var(--surface); font-weight: 600; }
+.tiles { display: grid; grid-template-columns: repeat(auto-fill, minmax(210px, 1fr)); gap: 12px; margin-bottom: 12px; }
+.tile { cursor: pointer; padding: 14px 16px; }
+.tile.off { opacity: .4; }
+.tile .big { font-size: 22px; }
+.picker { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; margin-bottom: 12px; }
+.picker .lbl { color: var(--ink-2); font-size: 13px; margin-right: 4px; }
+.chip { display: inline-flex; align-items: center; gap: 6px; border: 1px solid var(--ring); background: var(--surface); color: var(--ink);
+  border-radius: 999px; padding: 4px 11px; font: inherit; font-size: 13px; font-weight: 600; cursor: pointer; }
+.chip.off { color: var(--muted); font-weight: 400; }
+.chip.off .sw { background: transparent !important; outline: 1.5px solid var(--axis); outline-offset: -1.5px; }
+.chip.ghost { font-weight: 400; color: var(--ink-2); }
+.sw.bench { background: repeating-linear-gradient(90deg, var(--bench) 0 4px, transparent 4px 6px) !important; height: 3px; border-radius: 0; }
+.card { background: var(--surface); border: 1px solid var(--ring); border-radius: 12px; padding: 16px 18px; }
+.tile .tk { display: flex; align-items: center; gap: 8px; font-weight: 700; font-size: 15px; }
+.tile .nm { color: var(--muted); font-size: 12px; margin: 2px 0 10px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.sw { width: 10px; height: 10px; border-radius: 3px; flex: none; }
+.big { font-size: 26px; font-weight: 650; }
+.chg { font-size: 14px; font-weight: 600; margin-left: 6px; }
+.kv { display: grid; grid-template-columns: 1fr auto; gap: 3px 12px; margin-top: 10px; font-size: 13px; }
+.kv span:nth-child(odd) { color: var(--ink-2); }
+.kv span:nth-child(even) { text-align: right; font-variant-numeric: tabular-nums; }
+.up { color: var(--up-ink); } .down { color: var(--down-ink); }
+.card h2 { font-size: 15px; margin: 0 0 2px; }
+.card .hint { color: var(--muted); font-size: 12px; margin-bottom: 10px; }
+.legend { display: flex; gap: 14px; flex-wrap: wrap; font-size: 12.5px; color: var(--ink-2); margin-bottom: 6px; }
+.legend span { display: inline-flex; align-items: center; gap: 6px; }
+.chart { position: relative; }
+.chart svg { display: block; width: 100%; overflow: visible; }
+.chart text { fill: var(--muted); font-size: 11px; font-variant-numeric: tabular-nums; }
+.tip { position: absolute; pointer-events: none; background: var(--surface); border: 1px solid var(--ring); border-radius: 8px;
+  box-shadow: 0 4px 16px rgba(0,0,0,.12); padding: 8px 10px; font-size: 12.5px; white-space: nowrap; display: none; z-index: 2; }
+.tip b { display: block; margin-bottom: 4px; }
+.tip div { display: flex; align-items: center; gap: 6px; font-variant-numeric: tabular-nums; }
+.tip div em { font-style: normal; margin-left: auto; padding-left: 14px; font-weight: 600; }
+.mt { margin-top: 12px; }
+.cmp { display: grid; grid-template-columns: 280px 1fr; gap: 24px; align-items: start; }
+@media (max-width: 800px) { .cmp { grid-template-columns: 1fr; } }
+.rank-h { display: flex; justify-content: space-between; align-items: center; color: var(--ink-2); font-size: 12.5px; font-weight: 600; margin-bottom: 6px; min-height: 28px; }
+.rank-h .chip { padding: 2px 9px; font-size: 12px; }
+.rrow { display: grid; grid-template-columns: 58px 1fr 62px; align-items: center; gap: 8px; padding: 5px 6px; border-radius: 6px; cursor: pointer; font-size: 13px; }
+.rrow:hover { background: rgba(127,127,127,.08); }
+.rrow.pin { background: rgba(127,127,127,.14); }
+.rrow.dim { opacity: .45; }
+.rrow .t { display: flex; align-items: center; gap: 6px; font-weight: 600; }
+.rrow .v { text-align: right; font-weight: 600; font-variant-numeric: tabular-nums; }
+.track { position: relative; height: 10px; }
+.track .zero { position: absolute; top: -3px; bottom: -3px; width: 1px; background: var(--axis); }
+.track .bar { position: absolute; top: 0; height: 10px; border-radius: 3px; }
+.rank-note { color: var(--muted); font-size: 11.5px; margin-top: 8px; }
+#line path, #line .lbl { transition: opacity .15s; }
+.tablewrap { max-height: 520px; overflow: auto; border-top: 1px solid var(--grid); }
+table { border-collapse: collapse; width: 100%; font-size: 13px; font-variant-numeric: tabular-nums; }
+th, td { padding: 6px 10px; text-align: right; border-bottom: 1px solid var(--grid); }
+th:first-child, td:first-child { text-align: left; }
+thead th { position: sticky; top: 0; background: var(--surface); color: var(--ink-2); font-weight: 600; z-index: 1; }
+td.pct { font-weight: 600; }
+.warn { color: var(--up-ink); font-size: 12.5px; margin-bottom: 10px; }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header>
+    <div>
+      <h1>내 주식 비교</h1>
+      <div class="sub" id="asof"></div>
+    </div>
+    <div class="controls">
+      <div class="seg" id="period"></div>
+      <div class="seg" id="mode">
+        <button data-v="price">가격 기준</button>
+        <button data-v="adj">배당 포함</button>
+      </div>
+      <div class="seg" id="cur">
+        <button data-v="usd">달러 $</button>
+        <button data-v="krw">원화 ₩</button>
+      </div>
+    </div>
+  </header>
+  <div id="warn"></div>
+  <div class="picker" id="picker"></div>
+  <div class="tiles" id="tiles"></div>
+
+  <div class="card">
+    <h2>누적 수익률 비교</h2>
+    <div class="hint" id="lineHint"></div>
+    <div class="cmp">
+      <div>
+        <div class="rank-h"><span>기간 수익률 순위</span><button class="chip ghost" id="clearPins" style="display:none">강조 해제</button></div>
+        <div id="rank"></div>
+      </div>
+      <div class="chart" id="line"><div class="tip"></div></div>
+    </div>
+  </div>
+
+  <div class="card mt">
+    <h2>일별 등락률 표</h2>
+    <div class="hint">최신순 · 상승은 빨강, 하락은 파랑 · 진할수록 등락폭이 큽니다</div>
+    <div class="tablewrap"><table id="tbl"></table></div>
+  </div>
+</div>
+
+<script>
+const D = /*__DATA__*/null;
+const PERIODS = [["1M","1개월"],["3M","3개월"],["6M","6개월"],["YTD","올해"],["1Y","1년"],["3Y","3년"],["5Y","5년"],["10Y","10년"]];
+// 브라우저 저장소가 막혀 있어도 페이지는 정상 동작
+const LS = { get(k) { try { return localStorage.getItem(k); } catch { return null; } }, set(k, v) { try { localStorage.setItem(k, v); } catch {} } };
+const state = { period: LS.get("period") || "1Y", mode: LS.get("mode") || "adj", cur: LS.get("cur") || "usd" };
+const HAS_FX = Array.isArray(D.fx) && D.fx.some(v => v != null);
+if (!HAS_FX) state.cur = "usd";
+const css = n => getComputedStyle(document.documentElement).getPropertyValue(n).trim();
+// 첫 번째 종목 = 기준(회색 점선), 나머지 = 고정 색상 1~8 (종목을 숨겨도 색이 바뀌지 않음)
+const ci = t => D.tickers.indexOf(t);
+const color = t => ci(t) === 0 ? css("--bench") : css("--s" + ci(t));
+const sw = t => `<i class="sw${ci(t) === 0 ? " bench" : ""}" style="background:${color(t)}"></i>`;
+const hidden = new Set((() => { try { return JSON.parse(LS.get("hidden") || "[]"); } catch { return []; } })());
+const V = () => D.tickers.filter(t => !hidden.has(t));
+function toggle(t) {
+  if (hidden.has(t)) hidden.delete(t); else if (V().length > 1) hidden.add(t);
+  LS.set("hidden", JSON.stringify([...hidden])); render();
+}
+const fmtPct = (v, d = 2) => v == null || isNaN(v) ? "–" : (v > 0 ? "+" : "") + (v * 100).toFixed(d) + "%";
+const cls = v => v > 0 ? "up" : v < 0 ? "down" : "";
+const fmtNum = v => v == null ? "–" : v.toLocaleString("en-US", { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+const N = D.dates.length;
+
+// 원화 환산 시리즈 (closeK, adjK = 달러 가격 × 그날 원/달러 환율)
+if (HAS_FX) for (const t of D.tickers) for (const k of ["close", "adj"])
+  D.series[t][k + "K"] = D.series[t][k].map((v, i) => v == null || D.fx[i] == null ? null : v * D.fx[i]);
+// 일별 등락률 (전체 기간에 대해 미리 계산)
+const pctChange = a => { const out = new Array(N).fill(null); let prev = null;
+  for (let i = 0; i < N; i++) { if (a[i] != null) { if (prev != null) out[i] = a[i] / prev - 1; prev = a[i]; } } return out; };
+const daily = {};
+for (const t of D.tickers) for (const k of ["close", "adj", "closeK", "adjK"]) if (D.series[t][k]) daily[t + k] = pctChange(D.series[t][k]);
+const fxDaily = HAS_FX ? pctChange(D.fx) : [];
+const krw = () => state.cur === "krw";
+const key = () => (state.mode === "adj" ? "adj" : "close") + (krw() ? "K" : "");
+const priceKey = () => krw() ? "closeK" : "close";
+const fmtMoney = v => v == null ? "–" : krw() ? "₩" + Math.round(v).toLocaleString("ko-KR") : "$" + fmtNum(v);
+
+function startIndex() {
+  const last = new Date(D.dates[N - 1] + "T00:00:00");
+  const d = new Date(last);
+  const p = state.period;
+  if (p === "YTD") { d.setMonth(0, 1); d.setDate(0); }
+  else if (p.endsWith("M")) d.setMonth(d.getMonth() - parseInt(p));
+  else d.setFullYear(d.getFullYear() - parseInt(p));
+  const s = d.toISOString().slice(0, 10);
+  let i = D.dates.findIndex(x => x >= s);
+  return Math.max(0, i - (i > 0 ? 1 : 0)); // 기준일(직전 거래일)을 포함
+}
+
+function stats(t, i0) {
+  const a = D.series[t][key()], c = D.series[t][priceKey()], dl = daily[t + key()];
+  let base = null, last = null, peak = -Infinity, mdd = 0, rets = [], up = 0;
+  for (let i = i0; i < N; i++) {
+    const v = a[i]; if (v == null) continue;
+    if (base == null) base = v;
+    last = v; peak = Math.max(peak, v); mdd = Math.min(mdd, v / peak - 1);
+    if (i > i0 && dl[i] != null) { rets.push(dl[i]); if (dl[i] > 0) up++; }
+  }
+  const mean = rets.reduce((s, x) => s + x, 0) / (rets.length || 1);
+  const sd = Math.sqrt(rets.reduce((s, x) => s + (x - mean) ** 2, 0) / Math.max(1, rets.length - 1));
+  let li = N - 1; while (li > 0 && c[li] == null) li--;
+  return { price: c[li], today: dl[li], ret: base ? last / base - 1 : null, vol: sd * Math.sqrt(252), mdd, upRatio: rets.length ? up / rets.length : null, days: rets.length };
+}
+
+function drawPicker() {
+  const el = document.getElementById("picker");
+  el.innerHTML = `<span class="lbl">표시할 종목</span>` +
+    D.tickers.map(t => `<button class="chip${hidden.has(t) ? " off" : ""}" data-t="${t}">${sw(t)}${t}</button>`).join("") +
+    `<button class="chip ghost" data-all="1">전체 선택</button>`;
+  el.onclick = e => {
+    const b = e.target.closest("button"); if (!b) return;
+    if (b.dataset.all) { hidden.clear(); LS.set("hidden", "[]"); render(); }
+    else toggle(b.dataset.t);
+  };
+}
+
+function niceTicks(min, max, n = 5) {
+  const span = max - min || 1, step0 = span / n, mag = 10 ** Math.floor(Math.log10(step0));
+  const step = [1, 2, 2.5, 5, 10].map(m => m * mag).find(s => s >= step0);
+  const out = []; for (let v = Math.floor(min / step) * step; v <= max + step * 1e-9; v += step) out.push(+v.toFixed(10));
+  if (out[out.length - 1] < max) out.push(out[out.length - 1] + step);
+  return out;
+}
+const dateLabel = (s, long) => long ? s.slice(2, 7).replace("-", ".") : s.slice(5).replace("-", ".");
+
+// ---------- 누적 수익률 라인 차트 ----------
+function drawLine(i0) {
+  const box = document.getElementById("line"), tip = box.querySelector(".tip");
+  const T = V();
+  const W = box.clientWidth, H = 340 + Math.max(0, T.length - 5) * 16, m = { l: 52, r: 92, t: 12, b: 26 };
+  const idx = []; for (let i = i0; i < N; i++) idx.push(i);
+  const series = T.map(t => {
+    const a = D.series[t][key()]; let base = null;
+    return idx.map(i => { if (a[i] == null) return null; if (base == null) base = a[i]; return a[i] / base - 1; });
+  });
+  const all = series.flat().filter(v => v != null);
+  const ticks = niceTicks(Math.min(0, ...all), Math.max(0, ...all));
+  const y0 = ticks[0], y1 = ticks[ticks.length - 1];
+  const X = k => m.l + (W - m.l - m.r) * (idx.length > 1 ? k / (idx.length - 1) : 0.5);
+  const Y = v => m.t + (H - m.t - m.b) * (1 - (v - y0) / (y1 - y0));
+  const long = idx.length > 260;
+  let g = "";
+  for (const v of ticks) g += `<line x1="${m.l}" x2="${W - m.r}" y1="${Y(v)}" y2="${Y(v)}" stroke="${v === 0 ? css("--axis") : css("--grid")}" stroke-width="1"/><text x="${m.l - 8}" y="${Y(v) + 4}" text-anchor="end">${(v * 100).toFixed(Math.abs(y1 - y0) < 0.1 ? 1 : 0)}%</text>`;
+  const nt = Math.min(6, idx.length);
+  for (let j = 0; j < nt; j++) { const k = Math.round(j * (idx.length - 1) / Math.max(1, nt - 1)); g += `<text x="${X(k)}" y="${H - 6}" text-anchor="${j === 0 ? "start" : j === nt - 1 ? "end" : "middle"}">${dateLabel(D.dates[idx[k]], long)}</text>`; }
+  // 선
+  series.forEach((s, si) => {
+    let d = "", pen = false;
+    s.forEach((v, k) => { if (v == null) { pen = false; return; } d += (pen ? "L" : "M") + X(k).toFixed(1) + " " + Y(v).toFixed(1); pen = true; });
+    g += `<path data-t="${T[si]}" d="${d}" fill="none" stroke="${color(T[si])}" stroke-width="2" stroke-linejoin="round"${ci(T[si]) === 0 ? ' stroke-dasharray="6 4"' : ""}/>`;
+  });
+  // 끝 라벨 (겹침 방지)
+  const ends = series.map((s, si) => { let k = s.length - 1; while (k > 0 && s[k] == null) k--; return { si, v: s[k], y: Y(s[k] ?? 0) }; }).sort((a, b) => a.y - b.y);
+  for (let j = 1; j < ends.length; j++) if (ends[j].y - ends[j - 1].y < 15) ends[j].y = ends[j - 1].y + 15;
+  for (const e of ends) g += `<text class="lbl" data-t="${T[e.si]}" x="${W - m.r + 8}" y="${e.y + 4}" style="fill:var(--ink);font-weight:600">${T[e.si]} ${fmtPct(e.v, 1)}</text>`;
+  g += `<g id="hov" style="display:none"><line id="hx" y1="${m.t}" y2="${H - m.b}" stroke="${css("--axis")}" stroke-width="1"/>${series.map((_, si) => `<circle r="4.5" fill="${color(T[si])}" stroke="${css("--surface")}" stroke-width="2"/>`).join("")}</g>`;
+  g += `<rect x="${m.l}" y="${m.t}" width="${W - m.l - m.r}" height="${H - m.t - m.b}" fill="transparent" id="hit"/>`;
+  box.querySelector("svg")?.remove();
+  box.insertAdjacentHTML("afterbegin", `<svg viewBox="0 0 ${W} ${H}" height="${H}">${g}</svg>`);
+  const svg = box.querySelector("svg"), hov = svg.querySelector("#hov"), hx = svg.querySelector("#hx"), dots = hov.querySelectorAll("circle");
+  const hit = svg.querySelector("#hit");
+  hit.onmousemove = e => {
+    const r = svg.getBoundingClientRect(), px = e.clientX - r.left;
+    const k = Math.max(0, Math.min(idx.length - 1, Math.round((px - m.l) / (W - m.l - m.r) * (idx.length - 1))));
+    hov.style.display = ""; hx.setAttribute("x1", X(k)); hx.setAttribute("x2", X(k));
+    const items = [];
+    series.forEach((s, si) => {
+      const v = s[k], on = isOn(T[si]); dots[si].style.display = v == null || !on ? "none" : "";
+      if (v != null) { dots[si].setAttribute("cx", X(k)); dots[si].setAttribute("cy", Y(v)); }
+      if (on) items.push({ t: T[si], v, dl: daily[T[si] + key()][idx[k]] }); // 강조 중이면 강조 종목만
+    });
+    items.sort((a, b) => (b.v ?? -1e9) - (a.v ?? -1e9)); // 수익률 높은 순
+    const rows = items.map(o => `<div>${sw(o.t)}${o.t}<em>${fmtPct(o.v)}</em><span class="${cls(o.dl)}" style="min-width:62px;text-align:right">${k ? fmtPct(o.dl) : ""}</span></div>`).join("");
+    tip.innerHTML = `<b>${D.dates[idx[k]]}</b>${rows}<div style="color:var(--muted);font-size:11px;margin-top:4px">누적 · 당일 등락</div>`;
+    tip.style.display = "block";
+    const tw = tip.offsetWidth; tip.style.left = (X(k) + 14 + tw > W ? X(k) - 14 - tw : X(k) + 14) + "px"; tip.style.top = m.t + 8 + "px";
+  };
+  hit.onmouseleave = () => { hov.style.display = "none"; tip.style.display = "none"; };
+}
+
+// ---------- 강조 (순위 목록에서 마우스 오버 / 클릭) ----------
+const pins = new Set(); let hoverT = null;
+const focusSet = () => hoverT ? new Set([hoverT, ...pins]) : pins;
+const isOn = t => { const f = focusSet(); return !f.size || f.has(t) || ci(t) === 0; }; // 기준(VOO)은 항상 표시
+function applyEmph() {
+  const f = focusSet(), svg = document.querySelector("#line svg"), firstLbl = svg?.querySelector(".lbl");
+  document.querySelectorAll("#line [data-t]").forEach(el => {
+    const t = el.dataset.t, on = isOn(t);
+    el.style.opacity = on ? 1 : 0.1;
+    if (el.tagName === "path") { el.setAttribute("stroke-width", f.has(t) ? 3 : 2); if (f.has(t) && firstLbl) svg.insertBefore(el, firstLbl); }
+  });
+  document.querySelectorAll(".rrow").forEach(r => { r.classList.toggle("pin", pins.has(r.dataset.t)); r.classList.toggle("dim", !isOn(r.dataset.t)); });
+  document.getElementById("clearPins").style.display = pins.size ? "" : "none";
+}
+
+// ---------- 기간 수익률 순위 ----------
+function drawRank(i0) {
+  const rows = V().map(t => ({ t, v: stats(t, i0).ret })).sort((a, b) => (b.v ?? -1e9) - (a.v ?? -1e9));
+  const vs = rows.map(r => r.v ?? 0), lo = Math.min(0, ...vs), hi = Math.max(0, ...vs), span = hi - lo || 1;
+  const P = v => (v - lo) / span * 100;
+  const el = document.getElementById("rank");
+  el.innerHTML = rows.map(({ t, v }) => `<div class="rrow" data-t="${t}"><span class="t">${sw(t)}${t}</span>
+    <span class="track"><span class="zero" style="left:${P(0)}%"></span><span class="bar" style="left:${Math.min(P(0), P(v ?? 0))}%;width:${Math.abs(P(v ?? 0) - P(0))}%;background:${color(t)}"></span></span>
+    <span class="v ${cls(v)}">${fmtPct(v, 1)}</span></div>`).join("") +
+    `<div class="rank-note">종목에 마우스를 올리면 그래프에서 강조되고, 클릭하면 고정됩니다 (여러 개 가능).</div>`;
+  el.onmouseover = e => { const r = e.target.closest(".rrow"); const t = r ? r.dataset.t : null; if (t !== hoverT) { hoverT = t; applyEmph(); } };
+  el.onmouseleave = () => { hoverT = null; applyEmph(); };
+  el.onclick = e => { const r = e.target.closest(".rrow"); if (!r) return; const t = r.dataset.t; pins.has(t) ? pins.delete(t) : pins.add(t); applyEmph(); };
+}
+
+// ---------- 표 ----------
+function cellBg(v) {
+  if (v == null) return "";
+  const a = Math.min(1, Math.abs(v) / 0.03) * 0.55 + 0.05;
+  return `background:rgba(${v >= 0 ? css("--up") : css("--down")},${a.toFixed(2)})`;
+}
+function drawTable(i0) {
+  const T = V(), two = T.length === 2, wide = T.length <= 3; // 종목이 많으면 등락률만 표시 (종가는 마우스 오버)
+  let h = `<thead><tr><th>날짜</th>${T.map(t => wide ? `<th>${t} 종가</th><th>${t} 등락</th>` : `<th>${t}</th>`).join("")}${two ? `<th>차이 (${T[0]}−${T[1]})</th>` : ""}${HAS_FX ? `<th>원/달러</th><th>환율 등락</th>` : ""}</tr></thead><tbody>`;
+  for (let i = N - 1; i > i0; i--) {
+    h += `<tr><td>${D.dates[i]}</td>`;
+    for (const t of T) { const v = daily[t + key()][i], c = fmtMoney(D.series[t][priceKey()][i]); h += (wide ? `<td>${c}</td>` : "") + `<td class="pct" style="${cellBg(v)}" title="${t} 종가 ${c}">${fmtPct(v)}</td>`; }
+    if (two) { const a = daily[T[0] + key()][i], b = daily[T[1] + key()][i]; h += `<td class="${a != null && b != null ? cls(a - b) : ""}">${a != null && b != null ? fmtPct(a - b) + "p" : "–"}</td>`; }
+    if (HAS_FX) h += `<td>${fmtNum(D.fx[i])}</td><td class="pct" style="${cellBg(fxDaily[i])}">${fmtPct(fxDaily[i])}</td>`;
+    h += "</tr>";
+  }
+  document.getElementById("tbl").innerHTML = h + "</tbody>";
+}
+
+// 원/달러 환율 카드 (클릭해도 숨겨지지 않음)
+function fxTile(i0, label) {
+  if (!HAS_FX) return "";
+  let li = N - 1; while (li > 0 && D.fx[li] == null) li--;
+  let b = i0; while (b < N && D.fx[b] == null) b++;
+  let hi = -Infinity, lo = Infinity;
+  for (let i = b; i <= li; i++) if (D.fx[i] != null) { hi = Math.max(hi, D.fx[i]); lo = Math.min(lo, D.fx[i]); }
+  const chg = D.fx[li] / D.fx[b] - 1;
+  return `<div class="card tile fx" style="cursor:default"><div class="tk">원/달러 환율</div>
+    <div class="nm">USD/KRW · 1달러당 원화</div>
+    <div><span class="big">₩${fmtNum(D.fx[li])}</span><span class="chg ${cls(fxDaily[li])}">${fmtPct(fxDaily[li])}</span></div>
+    <div class="kv"><span>${label} 변동</span><span class="${cls(chg)}">${fmtPct(chg)}</span>
+    <span>${label} 최고</span><span>₩${fmtNum(hi)}</span>
+    <span>${label} 최저</span><span>₩${fmtNum(lo)}</span>
+    <span>환율이 오르면</span><span>원화 수익 ↑</span></div></div>`;
+}
+
+function drawTiles(i0) {
+  const label = PERIODS.find(p => p[0] === state.period)[1];
+  const el = document.getElementById("tiles");
+  el.onclick = e => { const c = e.target.closest(".tile[data-t]"); if (c) toggle(c.dataset.t); };
+  el.innerHTML = fxTile(i0, label) + D.tickers.map(t => {
+    const s = stats(t, i0);
+    return `<div class="card tile${hidden.has(t) ? " off" : ""}" data-t="${t}" title="클릭해서 차트에 표시/숨기기"><div class="tk">${sw(t)}${t}${ci(t) === 0 ? `<span style="color:var(--muted);font-weight:400;font-size:12px">기준</span>` : ""}</div>
+      <div class="nm">${D.series[t].name}</div>
+      <div><span class="big">${fmtMoney(s.price)}</span><span class="chg ${cls(s.today)}">${fmtPct(s.today)}</span></div>
+      <div class="kv"><span>${label} 수익률</span><span class="${cls(s.ret)}">${fmtPct(s.ret)}</span>
+      <span>최대 낙폭</span><span>${fmtPct(s.mdd)}</span>
+      <span>연환산 변동성</span><span>${(s.vol * 100).toFixed(1)}%</span>
+      <span>상승한 날 비율</span><span>${s.upRatio == null ? "–" : (s.upRatio * 100).toFixed(0) + "%"} (${s.days}일 중)</span></div></div>`;
+  }).join("");
+}
+
+function render() {
+  const i0 = startIndex();
+  document.querySelectorAll("#period button").forEach(b => b.classList.toggle("on", b.dataset.v === state.period));
+  document.querySelectorAll("#mode button").forEach(b => b.classList.toggle("on", b.dataset.v === state.mode));
+  document.querySelectorAll("#cur button").forEach(b => b.classList.toggle("on", b.dataset.v === state.cur));
+  document.getElementById("lineHint").textContent = `${D.dates[i0]} 종가를 0%로 맞춘 수익률 · ${state.mode === "adj" ? "배당 재투자 포함 (총수익)" : "가격 변동만"} · ${krw() ? "원화 기준 (환율 변동 포함)" : "달러 기준"}`;
+  for (const t of [...pins]) if (hidden.has(t)) pins.delete(t);
+  drawPicker(); drawTiles(i0); drawRank(i0); drawLine(i0); drawTable(i0); applyEmph();
+}
+
+document.getElementById("asof").textContent = `기준일 ${D.dates[N - 1]} (미국 장 마감) · 데이터 갱신 ${D.generated} · 출처 Yahoo Finance`;
+if (D.failed.length) document.getElementById("warn").innerHTML = `<div class="warn">⚠ 데이터를 받지 못한 종목: ${D.failed.join(", ")} — 티커를 확인하세요.</div>`;
+document.getElementById("period").innerHTML = PERIODS.map(([v, l]) => `<button data-v="${v}">${l}</button>`).join("");
+document.getElementById("period").onclick = e => { const v = e.target.dataset.v; if (v) { state.period = v; LS.set("period", v); render(); } };
+document.getElementById("mode").onclick = e => { const v = e.target.dataset.v; if (v) { state.mode = v; LS.set("mode", v); render(); } };
+document.getElementById("cur").onclick = e => { const v = e.target.dataset.v; if (v) { state.cur = v; LS.set("cur", v); render(); } };
+if (!HAS_FX) document.getElementById("cur").hidden = true;
+for (const t of [...hidden]) if (!D.tickers.includes(t)) hidden.delete(t); // tickers.txt에서 지운 종목 정리
+if (!V().length) hidden.clear();
+document.getElementById("clearPins").onclick = () => { pins.clear(); applyEmph(); };
+let rt; addEventListener("resize", () => { clearTimeout(rt); rt = setTimeout(render, 120); });
+matchMedia("(prefers-color-scheme: dark)").addEventListener("change", render);
+new MutationObserver(render).observe(document.documentElement, { attributes: true, attributeFilter: ["data-theme"] });
+render();
+</script>
+</body>
+</html>
