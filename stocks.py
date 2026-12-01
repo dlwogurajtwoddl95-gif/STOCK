@@ -16,7 +16,7 @@ TICKERS_FILE = HERE / "tickers.txt"
 TEMPLATE_FILE = HERE / "template.html"
 OUT_FILE = HERE / "dashboard.html"
 RANGE = "10y"
-MAX_TICKERS = 9  # 기준 1개 + 색상 8개
+MAX_TICKERS = 10  # 기준 1개 + 색상 9개
 FX_TICKER = "KRW=X"  # 원/달러 환율
 
 
