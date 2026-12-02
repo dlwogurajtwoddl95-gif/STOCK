@@ -1,8 +1,12 @@
 name: Daily dashboard update
 
 on:
+  # GitHub can delay or skip scheduled runs, so try three times each morning (KST Tue-Sat).
+  # Extra runs are harmless: each one just rebuilds the page with the latest data.
   schedule:
-    - cron: "30 22 * * 1-5"   # KST Tue-Sat 07:30, after US market close
+    - cron: "17 22 * * 1-5"   # KST 07:17
+    - cron: "47 23 * * 1-5"   # KST 08:47
+    - cron: "17 2 * * 2-6"    # KST 11:17
   workflow_dispatch:
   push:
     branches: [main]
